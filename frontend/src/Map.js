@@ -18,31 +18,38 @@ const Map = () => {
 
   const [source, setSource] = useState("");
   const [destination, setDestination] = useState("");
+  const [dangerZones, setDangerZones] = useState([]);
 
-  // 🔴 Danger zones
-  const dangerZones = [
-    { lat: 30.33, lng: 78.05, radius: 1000 },
-  ];
-
+  // 🟢 INIT MAP
   useEffect(() => {
     mapRef.current = L.map("map").setView([30.3165, 78.0322], 10);
 
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       attribution: "© OpenStreetMap",
     }).addTo(mapRef.current);
-
-    // Draw danger zones
-    dangerZones.forEach((zone) => {
-      L.circle([zone.lat, zone.lng], {
-        color: "red",
-        fillColor: "#f03",
-        fillOpacity: 0.4,
-        radius: zone.radius,
-      }).addTo(mapRef.current);
-    });
   }, []);
 
-  // 📏 Distance function (Haversine)
+  // 🔥 FETCH DANGER ZONES FROM BACKEND
+  useEffect(() => {
+    fetch("http://localhost:5000/danger-zones")
+      .then((res) => res.json())
+      .then((data) => {
+        setDangerZones(data);
+
+        // draw circles
+        data.forEach((zone) => {
+          L.circle([zone.lat, zone.lng], {
+            color: "red",
+            fillColor: "#f03",
+            fillOpacity: 0.4,
+            radius: zone.radius,
+          }).addTo(mapRef.current);
+        });
+      })
+      .catch((err) => console.error("Backend error:", err));
+  }, []);
+
+  // 📏 Distance (Haversine)
   const getDistance = (lat1, lon1, lat2, lon2) => {
     const R = 6371000;
     const dLat = ((lat2 - lat1) * Math.PI) / 180;
@@ -57,7 +64,7 @@ const Map = () => {
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   };
 
-  // 🚀 Generate Route
+  // 🚀 ROUTE LOGIC
   const handleRoute = async () => {
     try {
       const src = await fetch(
@@ -76,7 +83,7 @@ const Map = () => {
       const A = L.latLng(src[0].lat, src[0].lon);
       const B = L.latLng(dest[0].lat, dest[0].lon);
 
-      // ✅ Safe remove old route
+      // remove old route safely
       if (routingRef.current) {
         try {
           routingRef.current.getPlan().setWaypoints([]);
@@ -98,7 +105,7 @@ const Map = () => {
 
         let unsafe = false;
 
-        // 🔍 Check route safety
+        // 🔍 check against backend zones
         route.forEach((point) => {
           dangerZones.forEach((zone) => {
             const dist = getDistance(
@@ -108,7 +115,6 @@ const Map = () => {
               zone.lng
             );
 
-            // 🔥 BUFFER ADDED
             if (dist < zone.radius + 200) {
               unsafe = true;
             }
@@ -116,7 +122,7 @@ const Map = () => {
         });
 
         if (unsafe) {
-          alert("⚠️ Unsafe route detected. Rerouting safely...");
+          alert("⚠️ Unsafe route detected. Rerouting...");
 
           setTimeout(() => {
             try {
@@ -124,11 +130,10 @@ const Map = () => {
 
               const zone = dangerZones[0];
 
-              // 🔥 PERPENDICULAR DETOUR (STRONG FIX)
               const dx = B.lng - A.lng;
               const dy = B.lat - A.lat;
 
-              const offset = 0.08; // bigger = stronger avoidance
+              const offset = 0.08;
 
               const safePoint = L.latLng(
                 zone.lat + offset * dy,
@@ -155,10 +160,10 @@ const Map = () => {
 
   return (
     <div className="app-container">
-      
+
       <div className="header">
-        <h1>🚚 Safety Delivery System</h1>
-        <p>Smart route avoiding unsafe zones</p>
+        <h1>Safety Delivery System</h1>
+        <p>Backend-powered circular danger zones</p>
       </div>
 
       <div className="search-box">

@@ -44,3 +44,33 @@
 .search-box button:hover {
   background: #1e3c72;
 }
+
+/* 🔥 ROUTE PANEL FIX */
+.leaflet-routing-container {
+  max-height: 300px;       /* control size */
+  overflow-y: auto;        /* enable scroll */
+  width: 320px;
+
+  position: absolute;
+  top: 90px;
+  right: 20px;
+  z-index: 1000;
+
+  background: white;
+  border-radius: 10px;
+  padding: 10px;
+
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  font-size: 14px;
+}
+
+/* smaller text inside */
+.leaflet-routing-container table {
+  font-size: 13px;
+}
+
+/* header styling */
+.leaflet-routing-container h2 {
+  font-size: 15px;
+  margin-bottom: 5px;
+}
